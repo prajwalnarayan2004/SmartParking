@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Parking Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/static/index.css"/>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Login Card -->
+    <div class="card" id="login-card">
+      <h2><i class="fa-solid fa-right-to-bracket"></i> Login</h2>
+      <img src="/static/smart_parking.jpeg" alt="Smart Parking Logo" class="header-img" />
+      <div class="form-group">
+        <input type="tel" id="phone" placeholder="Enter your phone number (e.g. 9876543210)" />
+      </div>
+      <button class="btn" onclick="login()">
+        <i class="fa-solid fa-arrow-right-to-bracket"></i> Login / Register
+      </button>
+    </div>
+
+    <!-- Location Selector Card -->
+    <div class="card" id="location-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+      <h2><i class="fa-solid fa-map-location-dot"></i> Select Location</h2>
+      <div class="form-group">
+        <button class="btn" onclick="selectLocation('Orion Mall')">
+          <i class="fa-solid fa-building"></i> Orion Mall
+        </button>
+        <button class="btn" onclick="selectLocation('Phoenix Marketcity')">
+          <i class="fa-solid fa-store"></i> Phoenix Marketcity
+        </button>
+        <button class="btn" onclick="selectLocation('Mantri Square')">
+          <i class="fa-solid fa-shop"></i> Mantri Square
+        </button>
+        <button class="btn" onclick="selectLocation('Garuda Mall')">
+          <i class="fa-solid fa-city"></i> Garuda Mall
+        </button>
+        <button class="btn" onclick="selectLocation('Forum Mall')">
+          <i class="fa-solid fa-bag-shopping"></i> Forum Mall
+        </button>
+      </div>
+    </div>
+
+    <!-- Booking Card -->
+    <div class="card" id="booking-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+      <h2><i class="fa-solid fa-square-parking"></i> Book a Slot at <span id="selected-location-name" style="color: #818cf8;"></span></h2>
+      
+      <div class="slot-grid" id="slot-grid"></div>
+      
+      <!-- Selected Slot Booking Form -->
+      <div class="form-group" id="vehicle-group" style="display:none">
+        <h3 style="font-size: 1.05rem; margin-bottom: 10px; color: #cbd5e1;">Selected Spot: <span id="target-slot-badge" style="color:#a78bfa; font-weight:700;"></span></h3>
+        <input type="text" id="vehicle" placeholder="Enter Vehicle Number (e.g. KA-01-MJ-1234)"/>
+        <button class="btn" onclick="confirmBooking()" style="margin-top: 10px; width: 100%;">
+          <i class="fa-solid fa-circle-check"></i> Confirm Booking
+        </button>
+      </div>
+      
+      <div class="bottom-right">
+        <button class="btn" onclick="viewHistory()" style="background: rgba(255,255,255,0.06); color: #cbd5e1; box-shadow: none;">
+          <i class="fa-solid fa-clock-rotate-left"></i> View History
+        </button>
+      </div>
+      
+      <div class="nav-buttons">
+        <button class="btn" onclick="backToLocation()" style="background: rgba(255,255,255,0.1); color: #cbd5e1; box-shadow: none;">
+          <i class="fa-solid fa-arrow-left"></i> Back to Locations
+        </button>
+        <button class="btn" onclick="viewSwapableSlots()" style="background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);">
+          <i class="fa-solid fa-magnifying-glass"></i> View Swap Offers
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Booking Card -->
+    <div class="card" id="active-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+      <h2><i class="fa-solid fa-circle-play"></i> Active Parking Session</h2>
+      <p><strong>Selected Location:</strong> <span id="booked-location"></span></p>
+      <p><strong>Parking Spot:</strong> <span id="booked-slot" style="color: #a78bfa; font-weight: bold;"></span></p>
+      <p><strong>Session Started:</strong> <span id="start-time"></span></p>
+      <p><strong>Swap Status:</strong> <span id="swap-status-badge">Not Offered</span></p>
+      
+      <div class="timer" id="timer">00:00:00</div>
+      
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 15px;">
+        <button class="btn" onclick="announceSwapIntent()" id="swap-offer-btn" style="background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);">
+          <i class="fa-solid fa-arrows-rotate"></i> Offer Spot for Swap
+        </button>
+        <button class="btn" onclick="endParking()" style="background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);">
+          <i class="fa-solid fa-circle-stop"></i> End Parking Session
+        </button>
+      </div>
+    </div>
+
+    <!-- Payment Summary Card -->
+    <div class="card" id="summary-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+      <h2><i class="fa-solid fa-file-invoice-dollar"></i> Payment Summary</h2>
+      <p><strong>Parking Spot:</strong> <span id="summary-slot"></span></p>
+      <p><strong>Duration Parked:</strong> <span id="summary-duration"></span></p>
+      <p><strong>Total Amount:</strong> <span id="summary-amount"></span></p>
+      
+      <button class="btn" onclick="proceedPayment()" style="width: 100%; margin-top: 20px; font-size: 1.1rem; padding: 14px;">
+        <i class="fa-solid fa-credit-card"></i> Pay Now & Complete
+      </button>
+    </div>
+
+    <!-- History Card -->
+    <div class="card" id="history-card" style="display:none">
+      <button class="btn logout-btn" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+      <h2><i class="fa-solid fa-clock-rotate-left"></i> Booking History</h2>
+      
+      <div class="history-table-wrapper">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Slot</th>
+              <th>Location</th>
+              <th>Date</th>
+              <th>Duration</th>
+              <th>Fee</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+      
+      <div class="nav-buttons">
+        <button class="btn" onclick="backToBooking()" style="background: rgba(255,255,255,0.1); color: #cbd5e1; box-shadow: none;">
+          <i class="fa-solid fa-chevron-left"></i> Back to Parking Grid
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Swappable Slots Modal -->
+  <div id="swapable-slots-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <h3>Available Swap Offers</h3>
+      <div id="swapable-list"></div>
+      <button class="btn" onclick="closeSwapableSlots()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    let slots = {};
+    let currentSlot = null;
+    let phone = null;
+    let selectedLocation = null;
+    let startTime = null;
+    let timer = null;
+    let statusPollingInterval = null;
+    
+    const pages = ["booking-card", "active-card", "summary-card", "history-card"];
+    let currentPageIndex = 0;
+
+    function showPage(id) {
+      pages.forEach(pid => document.getElementById(pid).style.display = 'none');
+      document.getElementById(id).style.display = 'block';
+      currentPageIndex = pages.indexOf(id);
+      
+      // Stop status polling unless we are on the active booking page
+      if (id !== "active-card") {
+        stopPollingStatus();
+      }
+    }
+
+    function login() {
+      phone = document.getElementById('phone').value.trim();
+      if (!phone) {
+        alert("Please enter a valid phone number.");
+        return;
+      }
+      
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('login-card').style.display = 'none';
+
+          if (data.booking) {
+            // Booking exists: show Active Booking page
+            currentSlot = data.booking.slot;
+            selectedLocation = data.booking.location;
+            startTime = new Date(data.booking.start_time);
+            
+            document.getElementById('booked-location').textContent = selectedLocation;
+            document.getElementById('booked-slot').textContent = currentSlot;
+            document.getElementById('start-time').textContent = startTime.toLocaleTimeString();
+            
+            showPage("active-card");
+            timer = setInterval(updateTimer, 1000);
+            startPollingStatus();
+          } else if (data.pending_payment) {
+            // Pending payment exists: force user to pay first
+            currentSlot = data.pending_payment.slot;
+            selectedLocation = data.pending_payment.location;
+            
+            document.getElementById('summary-slot').textContent = data.pending_payment.slot;
+            document.getElementById('summary-duration').textContent = data.pending_payment.duration;
+            document.getElementById('summary-amount').textContent = "₹" + data.pending_payment.fee;
+            
+            showPage("summary-card");
+          } else {
+            // Idle state - choose location
+            document.getElementById('location-card').style.display = 'block';
+          }
+        } else {
+          alert("Login error: " + data.message);
+        }
+      });
+    }
+
+    function logout() {
+      clearInterval(timer);
+      stopPollingStatus();
+      timer = null;
+      phone = currentSlot = selectedLocation = startTime = null;
+      document.querySelectorAll(".card").forEach(c => c.style.display = "none");
+      document.getElementById("phone").value = "";
+      document.getElementById("vehicle").value = "";
+      document.getElementById('vehicle-group').style.display = 'none';
+      document.getElementById('login-card').style.display = 'block';
+    }
+
+    function selectLocation(location) {
+      selectedLocation = location;
+      document.getElementById('location-card').style.display = 'none';
+      showPage("booking-card");
+      document.getElementById('selected-location-name').textContent = selectedLocation;
+      loadSlots();
+    }
+
+    function backToLocation() {
+      document.getElementById('booking-card').style.display = 'none';
+      document.getElementById('location-card').style.display = 'block';
+    }
+
+    function backToBooking() {
+      showPage("booking-card");
+      loadSlots();
+    }
+
+    function loadSlots() {
+      if (!selectedLocation) return;
+      fetch(`/api/slots?location=${encodeURIComponent(selectedLocation)}`)
+        .then(res => res.json())
+        .then(data => {
+          slots = data;
+          const grid = document.getElementById('slot-grid');
+          grid.innerHTML = '';
+          
+          Object.keys(slots).sort((a, b) => {
+            const rowA = a[0], rowB = b[0];
+            const colA = parseInt(a.slice(1)), colB = parseInt(b.slice(1));
+            if (rowA !== rowB) return rowA.localeCompare(rowB);
+            return colA - colB;
+          }).forEach(id => {
+            const div = document.createElement('div');
+            div.className = `slot ${slots[id]}`;
+            div.textContent = id;
+            if (slots[id] === 'vacant') {
+              div.onclick = () => selectSlot(id);
+            }
+            grid.appendChild(div);
+          });
+        });
+    }
+
+    function selectSlot(id) {
+      currentSlot = id;
+      document.getElementById('target-slot-badge').textContent = id;
+      document.getElementById('vehicle-group').style.display = 'block';
+      
+      // Auto-scroll to vehicle info
+      document.getElementById('vehicle-group').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function confirmBooking() {
+      const vehicle = document.getElementById('vehicle').value.trim();
+      if (!vehicle) {
+        alert("Please enter your vehicle number.");
+        return;
+      }
+      
+      fetch('/api/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, slot: currentSlot, vehicle, location: selectedLocation })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          startTime = new Date();
+          document.getElementById('booked-location').textContent = selectedLocation;
+          document.getElementById('booked-slot').textContent = currentSlot;
+          document.getElementById('start-time').textContent = startTime.toLocaleTimeString();
+          document.getElementById('swap-status-badge').textContent = "Not Offered";
+          document.getElementById('swap-offer-btn').style.display = 'inline-flex';
+          
+          showPage("active-card");
+          timer = setInterval(updateTimer, 1000);
+          startPollingStatus();
+          loadSlots();
+        } else {
+          alert("Booking failed: " + data.message);
+        }
+      });
+    }
+
+    function updateTimer() {
+      if (!startTime) return;
+      const now = new Date();
+      const diff = Math.floor((now - startTime) / 1000);
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      document.getElementById('timer').textContent = `${h}:${m}:${s}`;
+    }
+
+    function endParking() {
+      clearInterval(timer);
+      stopPollingStatus();
+      
+      fetch('/api/end', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('summary-slot').textContent = data.summary.slot;
+          document.getElementById('summary-duration').textContent = data.summary.duration;
+          document.getElementById('summary-amount').textContent = "₹" + data.summary.fee;
+          showPage("summary-card");
+        } else {
+          alert("Error ending parking: " + data.message);
+        }
+      });
+    }
+
+    function proceedPayment() {
+      fetch('/api/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          alert("Payment successful!");
+          document.getElementById('vehicle').value = "";
+          document.getElementById('vehicle-group').style.display = 'none';
+          currentSlot = null;
+          showPage("booking-card");
+          loadSlots();
+        } else {
+          alert("Payment processing error: " + data.message);
+        }
+      });
+    }
+
+    function viewHistory() {
+      fetch(`/api/history?phone=${phone}`)
+        .then(res => res.json())
+        .then(data => {
+          const tbody = document.getElementById('history-body');
+          tbody.innerHTML = '';
+          if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">No parking history available.</td></tr>`;
+          } else {
+            data.forEach(entry => {
+              const row = document.createElement('tr');
+              row.innerHTML = `<td>${entry.slot}</td><td>${entry.location}</td><td>${entry.date}</td><td>${entry.duration}</td><td>${entry.fee}</td>`;
+              tbody.appendChild(row);
+            });
+          }
+          showPage("history-card");
+        });
+    }
+
+    // ===================================
+    // Swap Spots Functions
+    // ===================================
+
+    function announceSwapIntent() {
+      fetch('/api/swap-intent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('swap-status-badge').textContent = "Offered (Expires in 2 mins)";
+          document.getElementById('swap-offer-btn').style.display = 'none';
+          alert("Your slot has been offered for swap. It will remain active for 2 minutes.");
+        } else {
+          alert("Error offering slot: " + data.message);
+        }
+      });
+    }
+
+    function viewSwapableSlots() {
+      fetch('/api/swap-available')
+        .then(res => res.json())
+        .then(data => {
+          const listDiv = document.getElementById('swapable-list');
+          listDiv.innerHTML = '';
+          
+          // Filter out the user's own offer if any
+          const otherOffers = data.filter(item => item.phone !== phone);
+          
+          if (otherOffers.length === 0) {
+            listDiv.innerHTML = '<p style="text-align:center; color:#94a3b8; width:100%;">No swap offers available at the moment.</p>';
+          } else {
+            otherOffers.forEach(item => {
+              const div = document.createElement('div');
+              div.innerHTML = `
+                <div>
+                  <p><strong>Spot:</strong> <span style="color:#a78bfa">${item.slot}</span></p>
+                  <p><i class="fa-solid fa-location-dot" style="font-size:0.75rem;"></i> ${item.location}</p>
+                </div>
+                <button class="btn" onclick="swapWithUser('${item.phone}')">Swap</button>
+              `;
+              listDiv.appendChild(div);
+            });
+          }
+          document.getElementById('swapable-slots-modal').style.display = 'flex';
+        });
+    }
+
+    function swapWithUser(swapPhone) {
+      fetch('/api/swap-confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requester: phone, target: swapPhone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          alert("Slot swap completed successfully!");
+          closeSwapableSlots();
+          
+          // Instantly sync the requester's page to active session
+          fetch(`/api/status?phone=${phone}`)
+            .then(res => res.json())
+            .then(statusData => {
+              if (statusData.success && statusData.status === "active") {
+                currentSlot = statusData.booking.slot;
+                selectedLocation = statusData.booking.location;
+                startTime = new Date(statusData.booking.start_time);
+                
+                document.getElementById('booked-location').textContent = selectedLocation;
+                document.getElementById('booked-slot').textContent = currentSlot;
+                document.getElementById('start-time').textContent = startTime.toLocaleTimeString();
+                document.getElementById('swap-status-badge').textContent = "Not Offered";
+                document.getElementById('swap-offer-btn').style.display = 'inline-flex';
+                
+                showPage("active-card");
+                timer = setInterval(updateTimer, 1000);
+                startPollingStatus();
+              } else {
+                showPage("booking-card");
+                loadSlots();
+              }
+            });
+        } else {
+          alert("Swap failed: " + data.message);
+        }
+      });
+    }
+
+    function closeSwapableSlots() {
+      document.getElementById('swapable-slots-modal').style.display = 'none';
+    }
+
+    // ===================================
+    // Periodic Polling & Status Check
+    // ===================================
+
+    function startPollingStatus() {
+      if (statusPollingInterval) clearInterval(statusPollingInterval);
+      
+      statusPollingInterval = setInterval(() => {
+        if (!phone) return;
+        
+        fetch(`/api/status?phone=${phone}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              if (data.status === "pending_payment") {
+                // Active parking ended (swap expired / slot swapped by another user)
+                clearInterval(timer);
+                stopPollingStatus();
+                
+                document.getElementById('summary-slot').textContent = data.payment.slot;
+                document.getElementById('summary-duration').textContent = data.payment.duration;
+                document.getElementById('summary-amount').textContent = "₹" + data.payment.fee;
+                
+                showPage("summary-card");
+                alert("Your parking session was successfully completed or swapped. Please proceed with payment.");
+              } else if (data.status === "idle") {
+                // Parking session ended without payment requirement or general idle
+                clearInterval(timer);
+                stopPollingStatus();
+                currentSlot = null;
+                showPage("booking-card");
+                loadSlots();
+              } else if (data.status === "active") {
+                // Sync UI status badge for swap
+                if (data.is_swapping) {
+                  document.getElementById('swap-status-badge').textContent = "Offered (Expires in 2 mins)";
+                  document.getElementById('swap-offer-btn').style.display = 'none';
+                } else {
+                  document.getElementById('swap-status-badge').textContent = "Not Offered";
+                  document.getElementById('swap-offer-btn').style.display = 'inline-flex';
+                }
+              }
+            }
+          });
+      }, 5000); // Check status every 5 seconds
+    }
+
+    function stopPollingStatus() {
+      if (statusPollingInterval) {
+        clearInterval(statusPollingInterval);
+        statusPollingInterval = null;
+      }
+    }
+
+    // Automatically check swap offers periodically to clean up and update the slot grids
+    setInterval(() => {
+      if (phone) {
+        fetch('/api/swap-available')
+          .then(res => res.json())
+          .then(() => {
+            if (selectedLocation && currentPageIndex === pages.indexOf("booking-card")) {
+              loadSlots(); // Refresh slot grid status
+            }
+          });
+      }
+    }, 15000); // every 15 seconds
+  </script>
+</body>
+</html>
